@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#121212">
+<title>AR Spotify – Jest Testi</title>
+<style>
+  :root { --yesil:#1ED760; --koyu:#121212; --kart:rgba(18,18,18,.78); --yazi:#fff; --soluk:rgba(255,255,255,.6); }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { margin:0; height:100%; background:#000; color:var(--yazi); font-family: system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; overflow:hidden; }
+  #sahne { position:fixed; inset:0; }
+  video, #katman { position:absolute; inset:0; width:100%; height:100%; }
+  video { object-fit:cover; }
+  video.ayna, #katman.ayna { transform:scaleX(-1); }
+  #ust { position:fixed; top:0; left:0; right:0; padding:calc(env(safe-area-inset-top) + 8px) 12px 8px; display:flex; gap:8px; align-items:center; background:linear-gradient(#000a,#0000); z-index:5; font-size:13px; }
+  .rozet { background:var(--kart); padding:5px 10px; border-radius:999px; white-space:nowrap; }
+  .rozet b { color:var(--yesil); font-weight:600; }
+  #ayarBtn { margin-left:auto; background:var(--kart); border:0; color:#fff; font-size:18px; width:36px; height:36px; border-radius:50%; }
+  #liste { position:fixed; left:8px; bottom:calc(env(safe-area-inset-bottom) + 8px); z-index:5; display:flex; flex-direction:column; gap:4px; font-size:12px; max-width:62vw; }
+  .satir { background:var(--kart); border-radius:10px; padding:5px 9px; display:flex; gap:7px; align-items:center; transition:background .25s, transform .25s; }
+  .satir .no { color:var(--soluk); width:12px; }
+  .satir .say { margin-left:auto; color:var(--soluk); font-variant-numeric:tabular-nums; }
+  .satir.yandi { background:var(--yesil); color:#000; transform:scale(1.04); }
+  .satir.yandi .no, .satir.yandi .say { color:#000; }
+  #bildirim { position:fixed; left:50%; top:22%; transform:translate(-50%,-50%) scale(.6); opacity:0; z-index:6; text-align:center; pointer-events:none; transition:opacity .2s, transform .25s cubic-bezier(.2,1.6,.4,1); }
+  #bildirim.goster { opacity:1; transform:translate(-50%,-50%) scale(1); }
+  #bildirim .ikon { font-size:64px; line-height:1; }
+  #bildirim .ad { font-size:22px; font-weight:700; margin-top:6px; text-shadow:0 2px 8px #000; }
+  #bildirim .islev { font-size:15px; color:var(--yesil); text-shadow:0 2px 8px #000; }
+  #ses { position:fixed; right:12px; top:50%; transform:translateY(-50%); width:14px; height:40vh; background:var(--kart); border-radius:8px; z-index:5; opacity:0; transition:opacity .3s; overflow:hidden; }
+  #ses.goster { opacity:1; }
+  #sesDolu { position:absolute; bottom:0; left:0; right:0; background:var(--yesil); transition:height .2s; }
+  #sesYazi { position:fixed; right:32px; top:50%; transform:translateY(-50%); z-index:5; font-weight:700; opacity:0; transition:opacity .3s; text-shadow:0 2px 6px #000; }
+  #sesYazi.goster { opacity:1; }
+  #durum { position:fixed; right:8px; bottom:calc(env(safe-area-inset-bottom) + 8px); z-index:5; font-size:12px; text-align:right; }
+  #durum .rozet { display:inline-block; margin-top:4px; }
+  #debug { position:fixed; right:8px; top:calc(env(safe-area-inset-top) + 56px); z-index:5; background:var(--kart); border-radius:10px; padding:8px 10px; font:11px/1.45 ui-monospace,Menlo,monospace; white-space:pre; display:none; }
+  #panel { position:fixed; inset:auto 0 0 0; z-index:10; background:#1b1b1b; border-radius:18px 18px 0 0; padding:16px 18px calc(env(safe-area-inset-bottom) + 18px); transform:translateY(105%); transition:transform .3s; font-size:14px; }
+  #panel.acik { transform:none; }
+  #panel h3 { margin:0 0 12px; font-size:16px; }
+  #panel label { display:flex; align-items:center; gap:10px; margin:10px 0; }
+  #panel input[type=range] { flex:1; accent-color:var(--yesil); }
+  #panel .not { color:var(--soluk); font-size:12px; margin:-4px 0 8px 0; }
+  #panel button.kapat { width:100%; margin-top:8px; padding:12px; border:0; border-radius:999px; background:var(--yesil); color:#000; font-weight:700; font-size:15px; }
+  #giris { position:fixed; inset:0; z-index:20; background:var(--koyu); display:flex; flex-direction:column; align-items:center; justify-content:center; padding:28px; text-align:center; gap:14px; }
+  #giris h1 { margin:0; font-size:24px; }
+  #giris p { margin:0; color:var(--soluk); max-width:420px; line-height:1.5; font-size:15px; }
+  #basla { margin-top:10px; padding:14px 34px; border:0; border-radius:999px; background:var(--yesil); color:#000; font-size:17px; font-weight:700; }
+  #basla:disabled { opacity:.5; }
+  #hata { color:#ff7b7b; max-width:420px; font-size:14px; }
+  #halka { position:absolute; z-index:4; pointer-events:none; width:86px; height:86px; margin:-43px 0 0 -43px; display:none; }
+  #kalp { position:fixed; z-index:6; font-size:20px; pointer-events:none; opacity:0; }
+  #kalp.pat { animation: pat 1s ease-out forwards; }
+  @keyframes pat { 0%{opacity:0; transform:translate(-50%,-50%) scale(.2)} 25%{opacity:1; transform:translate(-50%,-50%) scale(4.4)} 40%{transform:translate(-50%,-50%) scale(3.6)} 100%{opacity:0; transform:translate(-50%,-160%) scale(3.4)} }
+</style>
+</head>
+<body>
+<div id="sahne">
+  <video id="video" playsinline muted></video>
+  <canvas id="katman"></canvas>
+  <svg id="halka" viewBox="0 0 86 86"><circle cx="43" cy="43" r="36" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="7"/><circle id="halkaDolu" cx="43" cy="43" r="36" fill="none" stroke="#1ED760" stroke-width="7" stroke-linecap="round" stroke-dasharray="226.2" stroke-dashoffset="226.2" transform="rotate(-90 43 43)"/><text id="halkaYazi" x="43" y="49" text-anchor="middle" font-size="20" fill="#fff"></text></svg>
+</div>
+
+<div id="ust">
+  <span class="rozet" id="fps">— fps</span>
+  <span class="rozet">Poz: <b id="poz">—</b></span>
+  <span class="rozet">Avuç: <b id="avuc">—</b></span>
+  <button id="ayarBtn" aria-label="Ayarlar">⚙︎</button>
+</div>
+<div id="debug"></div>
+<div id="liste"></div>
+<div id="durum"><span class="rozet" id="sistem">Sistem: <b>kilitli</b></span></div>
+<div id="ses"><div id="sesDolu" style="height:50%"></div></div>
+<div id="sesYazi">%50</div>
+<div id="bildirim"><div class="ikon"></div><div class="ad"></div><div class="islev"></div></div>
+<div id="kalp">💚</div>
+
+<div id="panel">
+  <h3>Ayarlar</h3>
+  <label>Hassasiyet <input type="range" id="hassas" min="0.6" max="1.6" step="0.05" value="1"> <span id="hassasDeger">1.00</span></label>
+  <div class="not">Jestler zor algılanıyorsa artır, istemeden tetikleniyorsa azalt.</div>
+  <label><input type="checkbox" id="avucTers"> Avuç yönünü ters çevir</label>
+  <div class="not">Avucunu yukarı çevirdiğinde üstte "aşağı" yazıyorsa bunu aç.</div>
+  <label><input type="checkbox" id="onKamera"> Ön kamerayı kullan (bilgisayarda test için)</label>
+  <label><input type="checkbox" id="kilitModu" checked> Kilit modu (önce anahtarla açılsın)</label>
+  <div class="not">Açıkken anahtar jesti gelmeden diğer jestler çalışmaz, kapıyı kapatınca tekrar kilitlenir.</div>
+  <label><input type="checkbox" id="debugAc"> Ölçüm değerlerini göster</label>
+  <button class="kapat" id="panelKapat">Tamam</button>
+</div>
+
+<div id="giris">
+  <h1>🎧 AR Spotify · Jest Testi</h1>
+  <p>Telefonu bir elinle tut, diğer elini arka kameranın önüne getir. Sekiz jestin her biri algılandığında ekranda belirecek ve soldaki listede yeşil yanacak.</p>
+  <p style="font-size:13px">İlk açılışta el takip modeli indirilir (birkaç MB), biraz sürebilir.</p>
+  <button id="basla">Kamerayı başlat</button>
+  <div id="hata"></div>
+</div>
+
+<script type="module">
+import { FilesetResolver, HandLandmarker } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.5.0/vision_bundle.mjs";
+import { GestureEngine, analyzeHand, GESTURES, POSE_TR } from "./gestures.js";
+
+const $ = (id) => document.getElementById(id);
+const video = $('video'), canvas = $('katman'), ctx = canvas.getContext('2d');
+const MODEL = "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task";
+
+// ---- kalıcı ayarlar (tarayıcı izin vermezse sessizce geç) ----
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('arspoty.' + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('arspoty.' + k, JSON.stringify(v)); } catch {} },
+};
+const ayar = {
+  hassas: store.get('hassas', 1), avucTers: store.get('avucTers', false),
+  onKamera: store.get('onKamera', false), kilitModu: store.get('kilitModu', true), debug: store.get('debug', false),
+};
+
+// ---- jest listesi arayüzü ----
+const SIRA = [['KEY_TURN'], ['SWIPE_RIGHT', 'SWIPE_LEFT'], ['THROW'], ['GRAB_LIFT'], ['DOUBLE_TAP'], ['THUMB_DOWN'], ['VOL_UP', 'VOL_DOWN'], ['PULL_CLOSE']];
+const ADLAR = ['Anahtar → aç', 'Kaydır → seç', 'Fırlat → çal', 'Yakala-kaldır → durdur', 'Çift dokun → favori', 'Başparmak aşağı → favoriden çık', 'Avuç ↑↓ → ses', 'Kapıyı kapat → kapat'];
+const sayac = {}; const satirlar = {};
+SIRA.forEach((ids, i) => {
+  const d = document.createElement('div'); d.className = 'satir';
+  d.innerHTML = `<span class="no">${i + 1}</span><span>${GESTURES[ids[0]].ikon} ${ADLAR[i]}</span><span class="say">0</span>`;
+  $('liste').appendChild(d);
+  ids.forEach(id => { satirlar[id] = d; sayac[id] = 0; });
+});
+
+let sistemAcik = false, ses = 50, sesZaman = 0, bildirimZaman = 0;
+function sistemYaz() { $('sistem').innerHTML = `Sistem: <b style="color:${sistemAcik ? 'var(--yesil)' : '#ffb36b'}">${sistemAcik ? 'açık' : 'kilitli'}</b>`; }
+
+// ---- ses / titreşim geri bildirimi ----
+let ac = null;
+function bip(f = 880, ms = 90) {
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.frequency.value = f; g.gain.setValueAtTime(0.12, ac.currentTime); g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + ms / 1000);
+    o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime + ms / 1000);
+  } catch {}
+}
+function titres(ms = 40) { try { navigator.vibrate && navigator.vibrate(ms); } catch {} }
+
+function jestGeldi(ev) {
+  const kilitli = ayar.kilitModu && !sistemAcik;
+  if (kilitli && ev.id !== 'KEY_TURN') return; // kilitliyken yalnızca anahtar
+  if (ev.id === 'KEY_TURN') sistemAcik = true;
+  if (ev.id === 'PULL_CLOSE') sistemAcik = false;
+  sistemYaz();
+  sayac[ev.id]++;
+  const ids = SIRA.find(a => a.includes(ev.id));
+  satirlar[ev.id].querySelector('.say').textContent = ids.reduce((s, id) => s + sayac[id], 0);
+  satirlar[ev.id].classList.add('yandi'); setTimeout(() => satirlar[ev.id].classList.remove('yandi'), 700);
+
+  if (ev.id === 'VOL_UP' || ev.id === 'VOL_DOWN') {
+    ses = Math.max(0, Math.min(100, ses + (ev.id === 'VOL_UP' ? 10 : -10)));
+    $('sesDolu').style.height = ses + '%'; $('sesYazi').textContent = '%' + ses;
+    $('ses').classList.add('goster'); $('sesYazi').classList.add('goster'); sesZaman = performance.now();
+    bip(ev.id === 'VOL_UP' ? 990 : 660, 60); titres(20);
+    return;
+  }
+  const b = $('bildirim');
+  b.querySelector('.ikon').textContent = ev.ikon;
+  b.querySelector('.ad').textContent = ev.ad;
+  b.querySelector('.islev').textContent = ev.islev;
+  b.classList.add('goster'); bildirimZaman = performance.now();
+  bip(ev.id === 'PULL_CLOSE' ? 330 : 880); titres(ev.id === 'KEY_TURN' || ev.id === 'PULL_CLOSE' ? 120 : 40);
+
+  if (ev.id === 'DOUBLE_TAP') {
+    const k = $('kalp'); const p = ekranNoktasi(ev.x, ev.y);
+    k.style.left = p.x + 'px'; k.style.top = p.y + 'px';
+    k.classList.remove('pat'); void k.offsetWidth; k.classList.add('pat');
+  }
+}
+
+let engine = new GestureEngine({ onGesture: jestGeldi, mirrored: ayar.onKamera, palmFlip: ayar.avucTers, cfg: { sens: ayar.hassas } });
+
+// ---- ayar paneli ----
+$('hassas').value = ayar.hassas; $('hassasDeger').textContent = (+ayar.hassas).toFixed(2);
+$('avucTers').checked = ayar.avucTers; $('onKamera').checked = ayar.onKamera;
+$('kilitModu').checked = ayar.kilitModu; $('debugAc').checked = ayar.debug;
+$('debug').style.display = ayar.debug ? 'block' : 'none';
+$('ayarBtn').onclick = () => $('panel').classList.add('acik');
+$('panelKapat').onclick = () => $('panel').classList.remove('acik');
+$('hassas').oninput = (e) => { ayar.hassas = +e.target.value; $('hassasDeger').textContent = ayar.hassas.toFixed(2); engine.set('sens', ayar.hassas); store.set('hassas', ayar.hassas); };
+$('avucTers').onchange = (e) => { ayar.avucTers = e.target.checked; engine.palmFlip = ayar.avucTers; store.set('avucTers', ayar.avucTers); };
+$('kilitModu').onchange = (e) => { ayar.kilitModu = e.target.checked; store.set('kilitModu', ayar.kilitModu); };
+$('debugAc').onchange = (e) => { ayar.debug = e.target.checked; $('debug').style.display = ayar.debug ? 'block' : 'none'; store.set('debug', ayar.debug); };
+$('onKamera').onchange = async (e) => { ayar.onKamera = e.target.checked; store.set('onKamera', ayar.onKamera); engine.mirrored = ayar.onKamera; engine.reset(); if (calisiyor) await kameraAc(); };
+
+// ---- kamera ----
+let akis = null, calisiyor = false, landmarker = null;
+async function kameraAc() {
+  if (akis) akis.getTracks().forEach(t => t.stop());
+  akis = await navigator.mediaDevices.getUserMedia({
+    audio: false,
+    video: { facingMode: ayar.onKamera ? 'user' : { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
+  });
+  video.srcObject = akis; await video.play();
+  video.classList.toggle('ayna', ayar.onKamera); canvas.classList.toggle('ayna', ayar.onKamera);
+}
+
+async function modelYukle() {
+  const vision = await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.5.0/wasm");
+  const ops = (delegate) => ({ baseOptions: { modelAssetPath: MODEL, delegate }, runningMode: 'VIDEO', numHands: 1,
+    minHandDetectionConfidence: 0.5, minHandPresenceConfidence: 0.5, minTrackingConfidence: 0.5 });
+  try { return await HandLandmarker.createFromOptions(vision, ops('GPU')); }
+  catch (e) { console.warn('GPU olmadı, CPU deneniyor', e); return await HandLandmarker.createFromOptions(vision, ops('CPU')); }
+}
+
+$('basla').onclick = async () => {
+  const btn = $('basla'); btn.disabled = true; $('hata').textContent = '';
+  try {
+    if (!window.isSecureContext) throw new Error('Kamera için sayfa HTTPS üzerinden açılmalı.');
+    if (!navigator.mediaDevices?.getUserMedia) throw new Error('Bu tarayıcı kamera erişimini desteklemiyor. Android\'de Chrome kullan.');
+    btn.textContent = 'Kamera açılıyor…'; await kameraAc();
+    btn.textContent = 'El takip modeli yükleniyor…'; landmarker = await modelYukle();
+    try { await navigator.wakeLock?.request('screen'); } catch {}
+    $('giris').style.display = 'none'; calisiyor = true; sistemYaz(); dongu();
+  } catch (e) {
+    console.error(e);
+    btn.disabled = false; btn.textContent = 'Tekrar dene';
+    $('hata').textContent = (e.name === 'NotAllowedError') ? 'Kamera izni verilmedi. Adres çubuğundaki kilit simgesinden kameraya izin ver.' : ('Hata: ' + (e.message || e));
+  }
+};
+
+// ---- çizim yardımcıları: video "cover" ile ekrana sığdırıldığı için dönüşüm ----
+let olcek = 1, ofx = 0, ofy = 0;
+function boyutla() {
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  canvas.width = innerWidth * dpr; canvas.height = innerHeight * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const vw = video.videoWidth || 1280, vh = video.videoHeight || 720;
+  olcek = Math.max(innerWidth / vw, innerHeight / vh);
+  ofx = (innerWidth - vw * olcek) / 2; ofy = (innerHeight - vh * olcek) / 2;
+}
+addEventListener('resize', boyutla);
+const ekranX = (nx) => ofx + nx * video.videoWidth * olcek;
+const ekranY = (ny) => ofy + ny * video.videoHeight * olcek;
+function ekranNoktasi(nx, ny) { let x = ekranX(nx); if (ayar.onKamera) x = innerWidth - x; return { x, y: ekranY(ny) }; }
+
+const BAG = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+function elCiz(lm, pose) {
+  ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineCap = 'round';
+  ctx.beginPath();
+  for (const [a, b] of BAG) { ctx.moveTo(ekranX(lm[a].x), ekranY(lm[a].y)); ctx.lineTo(ekranX(lm[b].x), ekranY(lm[b].y)); }
+  ctx.stroke();
+  ctx.fillStyle = pose === 'OTHER' ? '#ffb36b' : '#1ED760';
+  for (const p of lm) { ctx.beginPath(); ctx.arc(ekranX(p.x), ekranY(p.y), 4, 0, 7); ctx.fill(); }
+}
+
+function halka(deger, yazi, merkez) {
+  const h = $('halka');
+  if (deger <= 0.01) { h.style.display = 'none'; return; }
+  h.style.display = 'block';
+  let x = ofx + merkez.x * olcek, y = ofy + merkez.y * olcek; if (ayar.onKamera) x = innerWidth - x;
+  h.style.left = x + 'px'; h.style.top = (y - 90) + 'px';
+  $('halkaDolu').setAttribute('stroke-dashoffset', (226.2 * (1 - deger)).toFixed(1));
+  $('halkaYazi').textContent = yazi;
+}
+
+// ---- ana döngü ----
+let sonVW = 0, sonKare = -1, fpsSay = 0, fpsZaman = performance.now();
+function dongu() {
+  const ciz = () => {
+    const now = performance.now();
+    if (video.readyState >= 2 && video.currentTime !== sonKare) {
+      sonKare = video.currentTime;
+      if (canvas.width !== Math.round(innerWidth * Math.min(2, devicePixelRatio || 1)) || video.videoWidth !== sonVW) { sonVW = video.videoWidth; boyutla(); }
+      const W = video.videoWidth, H = video.videoHeight;
+      const r = landmarker.detectForVideo(video, now);
+      ctx.clearRect(0, 0, innerWidth, innerHeight);
+      let f = null;
+      if (r.landmarks && r.landmarks.length) {
+        const hd = (r.handedness || r.handednesses || [[]])[0][0];
+        // MediaPipe girdiyi ayna kabul eder; arka kamerada etiket ters gelir
+        let label = hd ? hd.categoryName : 'Right';
+        const gercekEl = ayar.onKamera ? label : (label === 'Left' ? 'Right' : 'Left');
+        f = analyzeHand(r.landmarks[0], r.worldLandmarks && r.worldLandmarks[0], label, W, H, engine.cfg, engine.palmFlip);
+        elCiz(r.landmarks[0], f.pose);
+        f.gercekEl = gercekEl;
+      }
+      engine.update(f, now, W, H);
+      $('poz').textContent = f ? POSE_TR[f.pose] : 'el yok';
+      $('avuc').textContent = f ? f.palmDir : '—';
+      const p = engine.progress;
+      if (f) {
+        if (p.key > 0) halka(p.key, '🔑', f.center);
+        else if (p.thumb > 0) halka(p.thumb, '👎', f.center);
+        else if (p.grab > 0) halka(p.grab, '✊', f.center);
+        else halka(0);
+      } else halka(0);
+      if (ayar.debug && f) {
+        $('debug').textContent =
+          `el        ${f.gercekEl === 'Right' ? 'sağ' : 'sol'}\n` +
+          `parmak    ${f.ratio.map(x => x.toFixed(2)).join(' ')}\n` +
+          `başparmak açık ${f.thumbFar.toFixed(2)}  aşağı ${f.thumbDownDot.toFixed(2)}\n` +
+          `çimdik    ${f.pinch.toFixed(2)}\n` +
+          `dönüş     ${f.roll.toFixed(0)}°\n` +
+          `avuç↑     ${f.palmUpDot.toFixed(2)}\n` +
+          `boyut     ${f.size.toFixed(0)} px\n` +
+          `dokunma   ${f.tapM.toFixed(2)}\n` +
+          `çözünürlük ${W}×${H}`;
+      }
+      fpsSay++;
+      if (now - fpsZaman > 1000) { $('fps').textContent = fpsSay + ' fps'; fpsSay = 0; fpsZaman = now; }
+    }
+    if (now - bildirimZaman > 900) $('bildirim').classList.remove('goster');
+    if (now - sesZaman > 1500) { $('ses').classList.remove('goster'); $('sesYazi').classList.remove('goster'); }
+    if ('requestVideoFrameCallback' in video) video.requestVideoFrameCallback(ciz); else requestAnimationFrame(ciz);
+  };
+  if ('requestVideoFrameCallback' in video) video.requestVideoFrameCallback(ciz); else requestAnimationFrame(ciz);
+}
+</script>
+</body>
+</html>
